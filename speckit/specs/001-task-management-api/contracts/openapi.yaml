@@ -1,0 +1,314 @@
+openapi: 3.0.3
+info:
+  title: API Gestión de Tareas
+  description: >
+    REST API for task management. Supports creating, listing,
+    retrieving, completing, and deleting tasks.
+  version: 1.0.0
+  contact:
+    name: API Gestión de Tareas Team
+
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+
+paths:
+  /api/v1/tasks:
+    post:
+      operationId: createTask
+      summary: Create a new task
+      description: >
+        Creates a new task with a mandatory title and optional
+        description. The task is assigned a unique ID, set to
+        not completed, and stamped with the creation time.
+      tags:
+        - Tasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+            examples:
+              withDescription:
+                summary: Task with description
+                value:
+                  title: "Comprar leche"
+                  description: "En el supermercado del barrio"
+              withoutDescription:
+                summary: Task without description
+                value:
+                  title: "Estudiar"
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+              example:
+                id: 1
+                title: "Comprar leche"
+                description: "En el supermercado del barrio"
+                completed: false
+                createdAt: "2026-02-18T10:30:00Z"
+        '400':
+          description: Validation error (missing/blank title, field too long)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errorCode: "VALIDATION_ERROR"
+                message: "Title must not be blank"
+                correlationId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+
+    get:
+      operationId: listTasks
+      summary: List all tasks
+      description: >
+        Returns all existing tasks. Returns an empty array if
+        no tasks exist.
+      tags:
+        - Tasks
+      responses:
+        '200':
+          description: List of all tasks (may be empty)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskResponse'
+              examples:
+                withTasks:
+                  summary: Multiple tasks
+                  value:
+                    - id: 1
+                      title: "Comprar leche"
+                      description: null
+                      completed: false
+                      createdAt: "2026-02-18T10:30:00Z"
+                    - id: 2
+                      title: "Estudiar"
+                      description: "Preparar examen"
+                      completed: true
+                      createdAt: "2026-02-18T11:00:00Z"
+                empty:
+                  summary: No tasks
+                  value: []
+
+  /api/v1/tasks/{id}:
+    get:
+      operationId: getTask
+      summary: Get a task by ID
+      description: Returns the full details of a single task.
+      tags:
+        - Tasks
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: Task found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+              example:
+                id: 1
+                title: "Comprar leche"
+                description: "En el supermercado del barrio"
+                completed: false
+                createdAt: "2026-02-18T10:30:00Z"
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errorCode: "TASK_NOT_FOUND"
+                message: "Task not found with id: 999"
+                correlationId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        '400':
+          description: Invalid task ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errorCode: "INVALID_PARAMETER"
+                message: "Invalid task ID format"
+                correlationId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+
+    delete:
+      operationId: deleteTask
+      summary: Delete a task
+      description: >
+        Permanently removes a task. The task is no longer
+        retrievable after deletion.
+      tags:
+        - Tasks
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '204':
+          description: Task deleted successfully (no content)
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errorCode: "TASK_NOT_FOUND"
+                message: "Task not found with id: 999"
+                correlationId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        '400':
+          description: Invalid task ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errorCode: "INVALID_PARAMETER"
+                message: "Invalid task ID format"
+                correlationId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+
+  /api/v1/tasks/{id}/complete:
+    patch:
+      operationId: completeTask
+      summary: Mark a task as completed
+      description: >
+        Marks a task as completed. This operation is idempotent:
+        completing an already-completed task returns success
+        without modifying the task.
+      tags:
+        - Tasks
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: >
+            Task marked as completed (or was already completed).
+            Returns current task state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+              example:
+                id: 1
+                title: "Comprar leche"
+                description: "En el supermercado del barrio"
+                completed: true
+                createdAt: "2026-02-18T10:30:00Z"
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errorCode: "TASK_NOT_FOUND"
+                message: "Task not found with id: 999"
+                correlationId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        '400':
+          description: Invalid task ID format
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                errorCode: "INVALID_PARAMETER"
+                message: "Invalid task ID format"
+                correlationId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+
+components:
+  parameters:
+    TaskId:
+      name: id
+      in: path
+      required: true
+      description: Unique numeric identifier of the task
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+      example: 1
+
+  schemas:
+    CreateTaskRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Mandatory task title (must not be blank)
+          example: "Comprar leche"
+        description:
+          type: string
+          maxLength: 1000
+          nullable: true
+          description: Optional task description
+          example: "En el supermercado del barrio"
+
+    TaskResponse:
+      type: object
+      required:
+        - id
+        - title
+        - completed
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Unique task identifier
+          example: 1
+        title:
+          type: string
+          description: Task title
+          example: "Comprar leche"
+        description:
+          type: string
+          nullable: true
+          description: Task description (null if not provided)
+          example: "En el supermercado del barrio"
+        completed:
+          type: boolean
+          description: Whether the task is completed
+          example: false
+        createdAt:
+          type: string
+          format: date-time
+          description: Task creation timestamp (ISO 8601)
+          example: "2026-02-18T10:30:00Z"
+
+    ErrorResponse:
+      type: object
+      required:
+        - errorCode
+        - message
+        - correlationId
+      properties:
+        errorCode:
+          type: string
+          description: Machine-readable error code
+          example: "TASK_NOT_FOUND"
+          enum:
+            - TASK_NOT_FOUND
+            - VALIDATION_ERROR
+            - INVALID_PARAMETER
+            - INTERNAL_ERROR
+        message:
+          type: string
+          description: Human-readable error description
+          example: "Task not found with id: 999"
+        correlationId:
+          type: string
+          format: uuid
+          description: Request correlation ID for tracing
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"

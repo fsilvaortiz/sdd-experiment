@@ -1,0 +1,25 @@
+# Build artifacts
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+
+# Java
+*.class
+*.jar
+*.war
+
+# Maven wrapper
+.mvn/
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Misc
+.jqwik-database
+*.log
